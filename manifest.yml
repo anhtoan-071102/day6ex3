@@ -1,0 +1,53 @@
+modules:
+  # scheduledTrigger: Forge gọi function này tự động mỗi ngày một lần.
+  # Không cần user trigger — Forge cloud điều phối lịch chạy.
+  scheduledTrigger:
+    - key: daily-stale-report
+      function: report-generator
+      interval: day
+
+  # webtrigger: dùng để test thủ công mà không cần đợi scheduler.
+  # Chạy: forge webtrigger -> chọn test-report -> lấy URL -> curl URL đó.
+  # response.type: dynamic = function tự quyết định HTTP response trả về.
+  webtrigger:
+    - key: test-report
+      function: report-generator
+      response:
+        type: dynamic
+
+  # jira:globalPage: trang toàn cục trong Jira — hiển thị report từ KVS.
+  # Truy cập: Apps menu trong Jira -> Stale Report
+  jira:globalPage:
+    - key: stale-report-global-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Stale Report
+
+  function:
+    # report-generator: chạy Jira search và lưu vào KVS
+    - key: report-generator
+      handler: index.generateStaleReport
+    # resolver: phục vụ invoke() calls từ frontend globalPage
+    - key: resolver
+      handler: index.handler
+
+resources:
+  # Trỏ tới file JSX của globalPage frontend
+  - key: main
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    # Cần để gọi GET /rest/api/3/search trên Jira
+    - read:jira-work
+    # Cần để dùng @forge/kvs (Key-Value Storage)
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/cb040d57-9121-43fc-b154-83748b90da70
